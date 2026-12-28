@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+db.sqlite3
+# Recruiter-provided dataset: keep out of a public repository by default.
+data/fuel-prices.csv
