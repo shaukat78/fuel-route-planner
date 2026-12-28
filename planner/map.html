@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fuel route planner</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>body{font:16px system-ui;max-width:1050px;margin:24px auto;padding:0 16px;background:#f5f7fa;color:#14273b}form{display:flex;flex-wrap:wrap;gap:10px}input,button{font:inherit;padding:10px;border:1px solid #9aa8b6;border-radius:5px}button{background:#164b73;color:white}#map{height:440px;margin:18px 0;border-radius:8px}#status{white-space:pre-wrap}li{margin:8px 0}</style>
+<h1>Fuel route planner</h1><form id="form"><input id="start" value="Chicago, IL" required aria-label="Start"><input id="finish" value="Dallas, TX" required aria-label="Finish"><button>Find route</button></form>
+<p id="status" role="status"></p><div id="map"></div><ol id="stops"></ol><p>Routing: OSRM demo or openrouteservice; road data © OpenStreetMap contributors. Estimated station locations are city centroids, not verified pump coordinates. Detour mileage is excluded.</p>
+<script>
+const map=L.map('map').setView([39,-97],4);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors'}).addTo(map);
+const layer=L.featureGroup().addTo(map), statusEl=document.getElementById('status'), list=document.getElementById('stops');
+document.getElementById('form').addEventListener('submit',async e=>{
+e.preventDefault();statusEl.textContent='Planning…';list.replaceChildren();layer.clearLayers();
+try{const r=await fetch('/api/plan/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({start:document.getElementById('start').value,finish:document.getElementById('finish').value})});const d=await r.json();if(!r.ok)throw Error(d.error);
+L.geoJSON(d.route).addTo(layer);
+for(const s of d.fuel_stops){const [lon,lat]=s.coordinates;const label=document.createElement('div');label.textContent=s.name+' — $'+s.cost_usd;L.marker([lat,lon]).bindPopup(label).addTo(layer);const item=document.createElement('li');item.textContent=s.name+' | mile '+s.route_mile+' | '+s.gallons+' gal | $'+s.cost_usd;list.appendChild(item);}
+map.fitBounds(layer.getBounds(),{padding:[25,25]});statusEl.textContent=d.distance_miles+' mi · '+d.fuel_consumed_gallons+' gallons · Estimated fuel spend $'+d.total_fuel_cost_usd.toFixed(2);
+}catch(err){statusEl.textContent=err.message;}});
+</script></html>
